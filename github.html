@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub入門ガイド</title>
+<meta name="claude:search" content="GitHubとGitの基本をまとめた日本語の入門ガイド。用語、初期設定、clone・branch・commit・push・プルリクエストまでの流れ、コードを書かない人向けのブラウザだけの使い方、コマンド早見表、よくあるトラブルの対処を一枚で読める。水色の帯にブランチとマージの図を大きく描いた、リファレンス兼チートシート。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, clear reference
+   IDEA a transit line map: the work flows along main, branches off and merges back
+   PICTURE large commit graph: main line + feature branch, each step named on its station
+   COLOUR sky #4fb3e8 band, white, ink #10223a, orange #ff7a1a for the action that matters
+   TYPE Outfit 700 + Inter / Noto Sans JP
+   LAYOUT top band: title + one-line summary, graph full width below; then sections in a 1100px column, phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--sub:light-dark(#4a5b72,#9fb2c8);--sky:light-dark(#4fb3e8,#123a5c);--skyink:light-dark(#0b2440,#e6f3fc);--acc:#ff7a1a;--line:light-dark(#dfe6ee,#22344a);--panel:light-dark(#f3f8fc,#112236);--code:light-dark(#0f1e33,#06101d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,"Noto Sans JP",sans-serif;line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}h3{font-size:19px;margin:22px 0 8px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+code{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+p code,li code,td code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div style="padding:10px max(5vw,16px);font-size:14px;border-bottom:1px solid rgba(128,128,128,.25)"><a href="./" style="color:inherit">← ガイド一覧に戻る</a></div>
+
+<style>
+.hero{background:var(--sky);color:var(--skyink)}
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:16em;text-wrap:balance}
+.hero p{max-width:42em;margin:12px 0 0;font-size:17px}
+.fig{position:relative;min-height:300px;margin-top:20px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:600 14px Inter,"Noto Sans JP",sans-serif;paint-order:stroke;stroke:var(--sky);stroke-width:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:8px;background:var(--c)}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <h1>GitHubの使い方、基本まとめ</h1>
+  <p>GitHubは、Gitで管理したコードをインターネット上に置いて共有・共同作業するサービスです。下の図の流れ（コピーする → 枝分かれして作業 → 記録 → 送る → レビュー → 合流）さえ押さえれば、日常の作業はほぼ回ります。</p>
+  <div class="fig" id="flow"><svg id="flowsvg" role="img" aria-label="mainブランチから作業ブランチを作り、コミット、プッシュ、プルリクエストを経てmainにマージする流れの図"></svg></div>
+  <div class="legend"><span style="--c:#10223a">main（本番の線）</span><span style="--c:#ff7a1a">作業ブランチ（feature）</span></div>
+ </div>
+</header>
+
+<style>
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.toc .scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);max-width:1200px;margin:0 auto}
+.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{background:var(--panel);outline:2px solid var(--sky)}
+@media(max-width:900px){nav.toc{position:static}}
+</style>
+<nav class="toc" aria-label="目次"><div class="scroll">
+ <a href="#git-github">GitとGitHub</a><a href="#no-code">コードを書かない人へ</a><a href="#terms">用語</a><a href="#setup">初期設定</a><a href="#flow-steps">基本の流れ</a><a href="#new-repo">新規作成</a><a href="#pr">プルリク</a><a href="#cheat">早見表</a><a href="#trouble">トラブル</a><a href="#features">便利機能</a>
+</div></nav>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin-top:0}.card p{margin:6px 0 0}
+section+section{border-top:1px solid var(--line)}
+</style>
+<main>
+<section class="band" id="git-github"><div class="wrap">
+ <h2>まず、GitとGitHubは別物</h2>
+ <div class="two">
+  <div class="card"><h3>Git（ツール）</h3><p>自分のパソコンで動く<strong>バージョン管理ソフト</strong>。ファイルの変更履歴を記録し、いつでも過去に戻せる。ネットがなくても使える。</p></div>
+  <div class="card"><h3>GitHub（サービス）</h3><p>Gitの履歴をネット上に置く<strong>置き場所＋共同作業の場</strong>。共有、レビュー（プルリクエスト）、課題管理（Issues）、自動化（Actions）などができる。</p></div>
+ </div>
+ <p>たとえるなら、Gitは「セーブ機能付きのノート」、GitHubは「そのノートをみんなで見られる本棚」です。</p>
+</div></section>
+
+<style>
+.nc{background:light-dark(#eef7fd,#0f2337)}
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:8px 0 26px}
+.uses div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.uses b{display:block;font-family:Outfit,"Noto Sans JP",sans-serif;font-size:17px}
+.uses span{color:var(--sub);font-size:15px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.how .card{background:var(--bg)}
+.how ol{margin:8px 0 0;padding-left:1.3em}.how li{margin:3px 0}
+.btn{display:inline-block;background:#1f883d;color:#fff;border-radius:6px;padding:0 7px;font-size:14px;font-weight:600;white-space:nowrap}
+.ui{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 7px;font-size:14px;white-space:nowrap}
+.md{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.md>div{padding:10px 14px;border-bottom:1px solid var(--line)}
+.md>div:nth-child(odd){border-right:1px solid var(--line)}
+.md .h{background:var(--panel);font-weight:700}
+.md code{background:none;border:0;padding:0}
+</style>
+<section class="band nc" id="no-code"><div class="wrap">
+ <h2>エンジニアじゃない人の使い方</h2>
+ <p style="max-width:44em">コマンドを使わなくても、GitHubは<strong>ブラウザだけ</strong>でほとんどの操作ができます。コードを書かない人がよく使うのは、次の5つの使い方です。</p>
+ <div class="uses">
+  <div><b>文章・マニュアルの版管理</b><span>誰がいつ何を直したかが全部残り、いつでも前の版と比べられます。</span></div>
+  <div><b>タスク管理</b><span>Issuesでやることをチケット化し、Projectsでカンバン表示にできます。</span></div>
+  <div><b>レビュー・承認</b><span>文章の修正をプルリクエストで出してもらい、確認してから反映できます。</span></div>
+  <div><b>Webページの公開</b><span>HTMLをアップしてGitHub Pagesをオンにすれば、そのままサイトになります。</span></div>
+  <div><b>エンジニアとのやりとり</b><span>バグ報告や要望をIssueに書き、@名前で呼びかけて相談できます。</span></div>
+ </div>
+
+ <h3>ブラウザだけでできる操作</h3>
+ <div class="how">
+  <div class="card"><h3>ファイルをアップロードする</h3><ol>
+   <li>リポジトリを開き <span class="ui">Add file</span> → <span class="ui">Upload files</span></li>
+   <li>ファイルをドラッグ＆ドロップ（フォルダごとでもOK）</li>
+   <li>下の欄に「何をしたか」を一言書く</li>
+   <li><span class="btn">Commit changes</span> を押せば保存完了</li></ol></div>
+  <div class="card"><h3>ファイルを直接編集する</h3><ol>
+   <li>ファイルを開き、右上の鉛筆アイコン（Edit）を押す</li>
+   <li>文章を直す。<span class="ui">Preview</span> で見た目を確認</li>
+   <li><span class="btn">Commit changes...</span> を押して保存</li></ol>
+   <p style="font-size:15px;color:var(--sub)">リポジトリ画面でキーボードの <code>.</code>（ピリオド）を押すと、ブラウザ上で本格的なエディタ（github.dev）が開きます。</p></div>
+  <div class="card"><h3>修正を「提案」として出す</h3><ol>
+   <li>上と同じように編集する</li>
+   <li>保存時に <span class="ui">Create a new branch for this commit and start a pull request</span> を選ぶ</li>
+   <li>プルリクエストができるので、担当者に確認してもらう</li></ol>
+   <p style="font-size:15px;color:var(--sub)">自分に編集権限がないリポジトリでは、この形が自動で選ばれます。</p></div>
+  <div class="card"><h3>過去の版を見る・比べる</h3><ol>
+   <li>ファイルを開き、右上の <span class="ui">History</span> を押す</li>
+   <li>一覧から日時を選ぶと、追加は緑・削除は赤で表示</li>
+   <li>昔の版が欲しいときは、その版のファイルを開いてダウンロード</li></ol></div>
+  <div class="card"><h3>Issueでタスクや相談を管理する</h3><ol>
+   <li><span class="ui">Issues</span> タブ → <span class="btn">New issue</span></li>
+   <li>タイトルと内容を書き、画像は貼り付けで添付</li>
+   <li>右側で担当者（Assignees）とラベルを設定</li>
+   <li>終わったら <span class="ui">Close issue</span></li></ol></div>
+  <div class="card"><h3>通知を受け取る</h3><ol>
+   <li>リポジトリ右上の <span class="ui">Watch</span> で通知の範囲を選ぶ</li>
+   <li>自分宛ての @メンションやレビュー依頼はメールとベルアイコンに届く</li>
+   <li>スマホの「GitHub Mobile」アプリでも確認・返信できる</li></ol></div>
+ </div>
+
+ <h3>覚えておくと楽になるMarkdown</h3>
+ <p>GitHubの文章（README、Issue、コメント）はMarkdownという簡単な記法で書くと、自動で見出しやリストに整形されます。</p>
+ <div class="md">
+  <div class="h">こう書くと</div><div class="h">こう表示される</div>
+  <div><code># 見出し</code></div><div><strong style="font-size:19px">見出し</strong></div>
+  <div><code>**太字**</code></div><div><strong>太字</strong></div>
+  <div><code>- 項目</code></div><div>• 項目（箇条書き）</div>
+  <div><code>- [ ] やること</code></div><div>☐ やること（チェックボックス）</div>
+  <div><code>[リンク名](URL)</code></div><div><a href="#no-code">リンク名</a></div>
+  <div><code>@ユーザー名</code></div><div>その人に通知が届く</div>
+ </div>
+
+ <div class="two" style="margin-top:22px">
+  <div class="card" style="background:var(--bg)"><h3>向いているもの</h3><p>テキスト、Markdown、HTML、CSV、画像。変更箇所が行単位で見えるので、文章の管理に強いです。</p></div>
+  <div class="card" style="background:var(--bg)"><h3>向いていないもの</h3><p>Word・Excel・PowerPointは保存はできても「どこを直したか」が見えません。動画など大きなファイルも不向きで、ブラウザからのアップロードは1ファイル25MBまでです。</p></div>
+ </div>
+ <div class="note" style="background:var(--bg)">パソコンのフォルダと同期したいときは、無料アプリ <strong>GitHub Desktop</strong> を使うと、ボタン操作だけで手元とGitHubを行き来できます。</div>
+</div></section>
+
+<style>
+dl.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 28px;margin:0}
+.terms div{padding:12px 0;border-bottom:1px solid var(--line)}
+.terms dt{font-weight:700;font-family:Outfit,"Noto Sans JP",sans-serif;font-size:17px}
+.terms dt small{font-weight:400;color:var(--sub);font-size:14px;margin-left:6px}
+.terms dd{margin:2px 0 0;color:var(--sub)}
+</style>
+<section class="band" id="terms"><div class="wrap">
+ <h2>覚えておきたい用語</h2>
+ <dl class="terms" id="termlist"></dl>
+</div></section>
+
+<style>
+.code{position:relative;background:var(--code);color:#e6eef7;border-radius:10px;margin:10px 0 16px}
+.code pre{margin:0;padding:16px 18px;padding-right:76px;overflow-x:auto}
+.code pre code{color:inherit;font-size:14px}
+.code .c{color:#7fa3c4}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Inter,sans-serif;background:#23405f;color:#fff;border:0;border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
+.copy:hover,.copy:focus-visible{background:var(--acc);outline:none}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 8px 52px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font:700 17px/36px Outfit,sans-serif;text-align:center}
+ol.steps>li::after{content:"";position:absolute;left:17px;top:40px;bottom:4px;width:2px;background:var(--line)}
+ol.steps>li:last-child::after{display:none}
+ol.steps h3{margin:5px 0 4px}
+.note{border-left:4px solid var(--acc);background:var(--panel);padding:10px 16px;border-radius:0 8px 8px 0;margin:14px 0}
+</style>
+<section class="band" id="setup"><div class="wrap">
+ <h2>最初に一度だけやる初期設定</h2>
+ <ol class="steps">
+  <li><h3>GitHubアカウントを作る</h3><p><a href="https://github.com/signup">github.com/signup</a> から登録。ユーザー名はURLに出るので仕事でも使える名前がおすすめ。二段階認証もオンにしておきましょう。</p></li>
+  <li><h3>Gitをインストールする</h3><p>Macは <code>xcode-select --install</code> またはHomebrewで <code>brew install git</code>。Windowsは「Git for Windows」を入れる。確認は次のコマンド。</p>
+   <div class="code"><pre><code>git --version</code></pre></div></li>
+  <li><h3>名前とメールを登録する</h3><p>コミット（記録）に「誰が変更したか」として残ります。</p>
+   <div class="code"><pre><code>git config --global user.name "Taro Yamada"
+git config --global user.email "taro@example.com"
+git config --global init.defaultBranch main</code></pre></div></li>
+  <li><h3>GitHubにログインできるようにする</h3><p>いちばん簡単なのは公式CLI（<code>gh</code>）を入れて、案内に従う方法。パスワードでのpushはできないので、この手順かSSH鍵の登録が必要です。</p>
+   <div class="code"><pre><code>gh auth login</code></pre></div>
+   <div class="note">コマンドが苦手なら <strong>GitHub Desktop</strong>（無料アプリ）でも、clone・commit・push・ブランチ作成がボタン操作でできます。</div></li>
+ </ol>
+</div></section>
+
+<section class="band" id="flow-steps"><div class="wrap">
+ <h2>基本の流れ：上の図をコマンドで</h2>
+ <ol class="steps">
+  <li><h3>clone：リポジトリを手元にコピー</h3><p>GitHubのリポジトリページの緑の「Code」ボタンからURLをコピーして実行。</p>
+   <div class="code"><pre><code>git clone https://github.com/ユーザー名/リポジトリ名.git
+cd リポジトリ名</code></pre></div></li>
+  <li><h3>branch：作業用の枝を作る</h3><p>mainを直接いじらず、作業ごとにブランチを切るのが基本です。</p>
+   <div class="code"><pre><code>git switch -c feature/login-page</code></pre></div></li>
+  <li><h3>add と commit：変更を記録</h3><p>ファイルを編集したら、状態を確認 → 記録したいものを選ぶ（add）→ メッセージ付きで保存（commit）。</p>
+   <div class="code"><pre><code>git status                 <span class="c"># 何が変わったか確認</span>
+git add .                  <span class="c"># 全部をステージ（選択）</span>
+git commit -m "ログイン画面を追加"</code></pre></div></li>
+  <li><h3>push：GitHubに送る</h3><p>初回だけ <code>-u</code> を付けると、以降は <code>git push</code> だけで済みます。</p>
+   <div class="code"><pre><code>git push -u origin feature/login-page</code></pre></div></li>
+  <li><h3>Pull Request：レビューを依頼</h3><p>GitHubを開くと「Compare &amp; pull request」ボタンが出るので押して作成。詳しくは<a href="#pr">下で説明</a>。</p></li>
+  <li><h3>merge：mainに取り込む</h3><p>レビューOKなら「Merge pull request」。終わったら手元のmainを最新にします。</p>
+   <div class="code"><pre><code>git switch main
+git pull</code></pre></div></li>
+ </ol>
+</div></section>
+
+<section class="band" id="new-repo"><div class="wrap">
+ <h2>新しくリポジトリを作るとき</h2>
+ <div class="two">
+  <div class="card"><h3>A. GitHubで先に作る（かんたん）</h3>
+   <p>右上の「＋」→「New repository」。名前を付け、<strong>Add a README</strong> にチェックして作成。あとは上の手順1の <code>git clone</code> で手元へ。</p></div>
+  <div class="card"><h3>B. 手元のフォルダをアップする</h3>
+   <p>GitHubで空のリポジトリ（READMEなし）を作ってから、フォルダ内で次を実行。</p>
+   <div class="code"><pre><code>git init
+git add .
+git commit -m "first commit"
+git remote add origin https://github.com/ユーザー名/リポジトリ名.git
+git push -u origin main</code></pre></div></div>
+ </div>
+ <div class="note"><strong>.gitignore</strong> に書いたファイルはGitが無視します。パスワードやAPIキーの入った <code>.env</code>、<code>node_modules/</code> などは必ず書いておきましょう。</div>
+</div></section>
+
+<section class="band" id="pr"><div class="wrap">
+ <h2>Pull Request（プルリク）の作り方と見方</h2>
+ <div class="two">
+  <div class="card"><h3>作る側</h3>
+   <p>1. ブランチをpush後、「Compare &amp; pull request」を押す<br>2. base が <code>main</code>、compare が自分のブランチか確認<br>3. タイトルと説明（何を・なぜ・確認方法）を書く<br>4. 右側の Reviewers でレビュー担当を指定<br>5. 「Create pull request」</p></div>
+  <div class="card"><h3>レビューする側</h3>
+   <p>1. 「Files changed」タブで差分を見る<br>2. 行の左の「＋」で行ごとにコメント<br>3. 「Review changes」から Approve（承認）/ Request changes（修正依頼）/ Comment を選ぶ<br>4. 修正は同じブランチにpushすればPRに自動で反映</p></div>
+ </div>
+ <div class="note">説明欄に <code>Closes #12</code> と書くと、マージ時にIssue #12が自動で閉じます。</div>
+</div></section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Outfit,"Noto Sans JP",sans-serif;font-size:15px;border-bottom:2px solid var(--ink)}
+td:first-child{white-space:nowrap}
+.filter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.filter input{font:16px Inter,"Noto Sans JP",sans-serif;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:min(100%,320px);min-height:44px}
+.filter input:focus-visible{outline:2px solid var(--acc)}
+.cat td{background:var(--panel);font-weight:700;font-family:Outfit,"Noto Sans JP",sans-serif}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;white-space:normal}.stack td:first-child{white-space:normal}}
+</style>
+<section class="band" id="cheat"><div class="wrap">
+ <h2>コマンド早見表</h2>
+ <div class="filter"><input id="q" type="search" placeholder="絞り込み（例：取り消す、branch）" aria-label="コマンドを絞り込む"><span id="cnt" style="color:var(--sub);font-size:14px"></span></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>コマンド</th><th>意味</th></tr></thead><tbody id="cmdrows"></tbody></table></div>
+</div></section>
+
+<section class="band" id="trouble"><div class="wrap">
+ <h2>よくあるトラブルと対処</h2>
+ <div class="two" id="troubles"></div>
+</div></section>
+
+<section class="band" id="features"><div class="wrap">
+ <h2>知っておくと便利なGitHubの機能</h2>
+ <dl class="terms" id="featlist"></dl>
+ <p style="color:var(--sub);font-size:14px;margin-top:20px">迷ったら公式の日本語ドキュメント <a href="https://docs.github.com/ja">docs.github.com/ja</a> が頼りになります。</p>
+</div></section>
+</main>
+
+<script>
+{
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const terms=[
+ ['リポジトリ','repository','プロジェクトのファイルと変更履歴をまとめた入れ物。略して「リポ」。'],
+ ['コミット','commit','変更を1つの記録として保存すること。ゲームのセーブポイントのようなもの。'],
+ ['ブランチ','branch','履歴の枝分かれ。mainを壊さずに別の作業を並行して進められる。'],
+ ['main','default branch','基準となるメインのブランチ。昔は master と呼ばれていた。'],
+ ['マージ','merge','ブランチの変更を別のブランチに合流させること。'],
+ ['クローン','clone','GitHub上のリポジトリを丸ごと手元にコピーすること。'],
+ ['プッシュ / プル','push / pull','手元の記録をGitHubへ送る / GitHubの最新を手元に取り込む。'],
+ ['プルリクエスト','Pull Request, PR','「この変更を取り込んでください」というレビュー依頼。議論もここで。'],
+ ['フォーク','fork','他人のリポジトリを自分のアカウントに複製すること。OSSへの貢献で使う。'],
+ ['リモート / origin','remote','GitHubなど手元以外にあるリポジトリ。origin はその標準の呼び名。'],
+ ['ステージ','staging / add','次のコミットに含める変更を選んでおく場所。'],
+ ['コンフリクト','conflict','同じ箇所を別々に変更して、自動で合流できない状態。手で直す。'],
+];
+document.getElementById('termlist').innerHTML=terms.map(([j,e,d])=>`<div><dt>${j}<small>${e}</small></dt><dd>${d}</dd></div>`).join('');
+
+const cmds=[
+ ['はじめる'],
+ ['git clone URL','リポジトリを手元にコピー'],['git init','今のフォルダをGit管理にする'],['git remote -v','つながっているリモートを確認'],
+ ['記録する'],
+ ['git status','変更されたファイルを確認'],['git diff','まだaddしていない変更の中身を見る'],['git add ファイル名','特定のファイルをステージ'],['git add .','すべての変更をステージ'],['git commit -m "メッセージ"','ステージした内容を記録'],['git log --oneline','履歴を1行ずつ表示'],
+ ['ブランチ'],
+ ['git branch','ブランチ一覧（* が今いる場所）'],['git switch -c 名前','新しいブランチを作って移動'],['git switch 名前','既存のブランチに移動'],['git merge 名前','指定ブランチを今のブランチに合流'],['git branch -d 名前','マージ済みのブランチを削除'],
+ ['送る・受け取る'],
+ ['git push','GitHubへ送る'],['git push -u origin 名前','新しいブランチを初めて送る'],['git pull','GitHubの最新を取り込む'],['git fetch','最新を取得だけする（合流はしない）'],
+ ['取り消す'],
+ ['git restore ファイル名','addしていない変更を元に戻す'],['git restore --staged ファイル名','addを取り消す（変更は残る）'],['git commit --amend','直前のコミットのメッセージや内容を修正（push前）'],['git revert コミットID','指定コミットを打ち消す新しいコミットを作る（push後でも安全）'],['git stash / git stash pop','作業中の変更を一時退避 / 戻す'],
+];
+const rows=document.getElementById('cmdrows'),q=document.getElementById('q'),cnt=document.getElementById('cnt');
+const render=()=>{const k=q.value.trim().toLowerCase();let n=0,cur=null,out=[];
+ for(const c of cmds){if(c.length===1){cur=c[0];continue}
+  if(k&&!(c[0]+c[1]+cur).toLowerCase().includes(k))continue;
+  if(out.lastCat!==cur){out.push(`<tr class="cat"><td colspan="2">${cur}</td></tr>`);out.lastCat=cur}
+  out.push(`<tr><td><code>${esc(c[0])}</code></td><td>${c[1]}</td></tr>`);n++}
+ rows.innerHTML=n?out.join(''):'<tr><td colspan="2">該当するコマンドがありません</td></tr>';cnt.textContent=k?`${n}件`:'';};
+q.addEventListener('input',render);render();
+
+const tr=[
+ ['pushが拒否された（rejected）','GitHub側に自分の手元にない更新があります。先に <code>git pull</code> で取り込んでから、もう一度 <code>git push</code>。'],
+ ['コンフリクトが起きた','ファイル内の <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> 〜 <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> の部分を、残したい形に手で書き直す。記号を消したら <code>git add</code> → <code>git commit</code>。VS Codeならボタンで選べます。'],
+ ['コミットメッセージを間違えた','pushする前なら <code>git commit --amend -m "正しいメッセージ"</code>。push後は無理に直さず、そのままにするのが無難です。'],
+ ['パスワードやAPIキーをpushしてしまった','削除コミットだけでは履歴に残ります。<strong>まずそのキーを無効化・再発行</strong>するのが最優先。その後 .gitignore に追加しましょう。'],
+ ['mainで作業してしまった','コミット前なら <code>git switch -c 新しいブランチ名</code> で変更ごと新ブランチへ移れます。'],
+ ['認証エラーでpushできない','GitHubはパスワードでのpushに対応していません。<code>gh auth login</code> を実行するか、SSH鍵か個人アクセストークンを設定します。'],
+];
+document.getElementById('troubles').innerHTML=tr.map(([h,b])=>`<div class="card"><h3>${h}</h3><p>${b}</p></div>`).join('');
+
+const feats=[
+ ['Issues','課題管理','バグ報告やタスクをチケットとして管理。ラベルや担当者を付けられる。'],
+ ['README.md','説明書','リポジトリのトップに表示される説明。Markdownで書く。'],
+ ['GitHub Actions','自動化','push時にテストやデプロイを自動で実行する仕組み。'],
+ ['GitHub Pages','無料公開','リポジトリのHTMLをそのままWebサイトとして公開できる。'],
+ ['Star / Watch','ブックマーク / 通知','気に入ったリポジトリに印を付ける / 更新通知を受け取る。'],
+ ['Public / Private','公開範囲','誰でも見られるか、招待した人だけか。作成後も設定で変更可。'],
+];
+document.getElementById('featlist').innerHTML=feats.map(([j,e,d])=>`<div><dt>${j}<small>${e}</small></dt><dd>${d}</dd></div>`).join('');
+
+for(const b of document.querySelectorAll('.code')){const btn=document.createElement('button');btn.className='copy';btn.type='button';btn.textContent='コピー';
+ btn.addEventListener('click',async()=>{const t=[...b.querySelector('code').childNodes].map(n=>n.nodeType===1&&n.classList.contains('c')?'':n.textContent).join('').replace(/[ \t]+$/gm,'');
+  try{await navigator.clipboard.writeText(t);btn.textContent='コピー済み'}catch(e){btn.textContent='コピー不可'}setTimeout(()=>btn.textContent='コピー',1600)});b.appendChild(btn)}
+
+const s=document.getElementById('flowsvg');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const narrow=W<560;
+ const L=24,R=W-24,yM=H*0.30,yF=H*0.68,r=narrow?8:11,ink='#10223a',acc='#ff7a1a';
+ const x=f=>L+(R-L)*f;
+ const mainPts=[0,.12,.9,1];const br=.12,mg=.86;
+ const fPts=[.28,.44,.6];
+ let g='';
+ g+=`<line x1="${x(0)}" y1="${yM}" x2="${x(1)}" y2="${yM}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const c=18;
+ g+=`<path d="M${x(br)} ${yM} C ${x(br)+40} ${yM}, ${x(br)+20} ${yF}, ${x(br)+60} ${yF} L ${x(mg)-60} ${yF} C ${x(mg)-20} ${yF}, ${x(mg)-40} ${yM}, ${x(mg)} ${yM}" fill="none" stroke="${acc}" stroke-width="7" stroke-linecap="round"/>`;
+ const node=(cx,cy,col)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="${col}" stroke-width="5"/>`;
+ const lab=(cx,cy,t,anchor='middle',col=ink)=>`<text x="${cx}" y="${cy}" text-anchor="${anchor}" fill="${col}">${t}</text>`;
+ g+=node(x(0),yM,ink)+node(x(br),yM,ink)+node(x(mg),yM,ink);
+ g+=`<circle cx="${x(1)}" cy="${yM}" r="${r+3}" fill="${ink}"/>`;
+ const fl=narrow?['commit','push','PR']:['commit：記録','push：送る','Pull Request'];
+ fPts.forEach((f,i)=>{g+=node(x(f),yF,acc);g+=lab(x(f),yF+r+24,fl[i])});
+ g+=lab(x(0),yM-r-14,narrow?'clone':'clone：コピー','start');
+ g+=lab(x(br)+(narrow?0:6),yM+r+24,narrow?'branch':'branch：枝分かれ','start',acc);
+ g+=lab(x(mg),yM-r-14,narrow?'merge':'merge：合流','middle');
+ g+=lab(x(1),yM+r+26,narrow?'pull':'pull：最新化','end');
+ g+=lab(x(.5),yM-r-14,'main','middle');
+ g+=lab(x(.5),yF+r+(narrow?52:24)+ (narrow?0:28),narrow?'':'feature/〇〇（作業ブランチ）','middle',acc);
+ s.innerHTML=g;};
+const ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+</script>
+</body>
+</html>

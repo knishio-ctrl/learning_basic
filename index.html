@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ガイド一覧</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111a24);--ink:light-dark(#10223a,#e6eef7);--sub:light-dark(#55657a,#9fb2c8);--line:light-dark(#dfe6ee,#2a3a4d)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Inter,"Noto Sans JP",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:clamp(32px,6vw,72px) max(5vw,16px)}
+h1{font-size:clamp(32px,5vw,44px);font-weight:900;line-height:1.15;margin:0 0 8px}
+p{color:var(--sub);margin:0 0 32px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);outline:2px solid var(--c)}
+.top{height:110px;background:var(--c);display:flex;align-items:flex-end;padding:14px 18px;color:#fff;font:800 22px Inter,"Noto Sans JP",sans-serif}
+.txt{padding:14px 18px 18px;color:var(--sub);font-size:15px}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+ <h1>ガイド一覧</h1>
+ <p>チームで使っているツールの基本をまとめたページです。</p>
+ <div class="list">
+  <a class="card" href="github.html" style="--c:#2f8fd0"><div class="top">GitHub入門ガイド</div><div class="txt">用語、初期設定、ブランチからプルリクエストまでの流れ、コードを書かない人向けの使い方、コマンド早見表。</div></a>
+  <a class="card" href="figma.html" style="--c:#9747ff"><div class="top">Figma基本ガイド</div><div class="txt">画面の見方、フレーム、オートレイアウト、コンポーネント、変数、ライブラリ、用途別の作り方。</div></a>
+ </div>
+</main>
+</body>
+</html>
